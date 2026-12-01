@@ -1,0 +1,35 @@
+<form class="form" appFocusFirstInvalid [formGroup]="form" (ngSubmit)="save()">
+  <div class="field">
+    <label for="unit-code">Código</label>
+    <input id="unit-code" formControlName="code" aria-describedby="unit-code-error" [attr.aria-invalid]="feedback.invalid('code')" />
+    <p id="unit-code-error" class="field-error">{{ feedback.error('code') }}</p>
+  </div>
+  <div class="field">
+    <label for="unit-type">Tipo</label>
+    <select id="unit-type" formControlName="type" aria-describedby="unit-type-error" [attr.aria-invalid]="feedback.invalid('type')">
+      <option value="">Elige un tipo</option>
+      @for (type of types; track type) {
+        <option [value]="type">{{ type | label: 'unitType' }}</option>
+      }
+    </select>
+    <p id="unit-type-error" class="field-error">{{ feedback.error('type') }}</p>
+  </div>
+  <div class="field">
+    <label for="unit-area">Área en metros cuadrados</label>
+    <input id="unit-area" type="number" inputmode="decimal" step="0.01" formControlName="areaM2" aria-describedby="unit-area-error" [attr.aria-invalid]="feedback.invalid('areaM2')" />
+    <p id="unit-area-error" class="field-error">{{ feedback.error('areaM2') }}</p>
+  </div>
+  <div class="field">
+    <label for="unit-bedrooms">Alcobas</label>
+    <input id="unit-bedrooms" type="number" inputmode="numeric" step="1" formControlName="bedrooms" aria-describedby="unit-bedrooms-error" [attr.aria-invalid]="feedback.invalid('bedrooms')" />
+    <p id="unit-bedrooms-error" class="field-error">{{ feedback.error('bedrooms') }}</p>
+  </div>
+  <div class="field">
+    <label for="unit-rent">Canon base en pesos</label>
+    <input id="unit-rent" type="number" inputmode="numeric" step="1" formControlName="baseRent" aria-describedby="unit-rent-error" [attr.aria-invalid]="feedback.invalid('baseRent')" />
+    <p id="unit-rent-error" class="field-error">{{ feedback.error('baseRent') }}</p>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="button" [disabled]="action().pending()">{{ submitLabel() }}</button>
+  </div>
+</form>

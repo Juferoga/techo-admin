@@ -1,0 +1,45 @@
+@let ownerState = owners.state();
+@if (ownerState.status === 'error') {
+  <app-problem-alert [problem]="ownerState.problem" retryLabel="Reintentar propietarios" (retry)="owners.reload()" />
+}
+
+<form class="form" appFocusFirstInvalid [formGroup]="form" (ngSubmit)="save()">
+  <div class="field">
+    <label for="building-owner">Propietario</label>
+    <select id="building-owner" formControlName="ownerUserId" aria-describedby="building-owner-error" [attr.aria-invalid]="feedback.invalid('ownerUserId')">
+      <option value="">{{ ownerState.status === 'loading' ? 'Cargando propietarios' : 'Elige un propietario' }}</option>
+      @for (owner of owners.value() ?? []; track owner.userId) {
+        <option [value]="owner.userId">{{ owner.name }} ({{ owner.userId }})</option>
+      }
+    </select>
+    <p id="building-owner-error" class="field-error">{{ feedback.error('ownerUserId') }}</p>
+  </div>
+  <div class="field">
+    <label for="building-name">Nombre</label>
+    <input id="building-name" formControlName="name" aria-describedby="building-name-error" [attr.aria-invalid]="feedback.invalid('name')" />
+    <p id="building-name-error" class="field-error">{{ feedback.error('name') }}</p>
+  </div>
+  <div class="field">
+    <label for="building-address">Dirección</label>
+    <input id="building-address" formControlName="address" aria-describedby="building-address-error" [attr.aria-invalid]="feedback.invalid('address')" />
+    <p id="building-address-error" class="field-error">{{ feedback.error('address') }}</p>
+  </div>
+  <div class="field">
+    <label for="building-city">Ciudad</label>
+    <input id="building-city" formControlName="city" aria-describedby="building-city-error" [attr.aria-invalid]="feedback.invalid('city')" />
+    <p id="building-city-error" class="field-error">{{ feedback.error('city') }}</p>
+  </div>
+  <div class="field">
+    <label for="building-campus">Sede cercana</label>
+    <select id="building-campus" formControlName="campus" aria-describedby="building-campus-error" [attr.aria-invalid]="feedback.invalid('campus')">
+      <option value="">Elige una sede</option>
+      @for (campus of campuses; track campus) {
+        <option [value]="campus">{{ campus | label: 'campus' }}</option>
+      }
+    </select>
+    <p id="building-campus-error" class="field-error">{{ feedback.error('campus') }}</p>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="button" [disabled]="action().pending()">{{ submitLabel() }}</button>
+  </div>
+</form>

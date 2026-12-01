@@ -1,0 +1,63 @@
+<p class="breadcrumb"><a routerLink="/unidades">Volver a unidades</a></p>
+
+@let state = unit.state();
+@switch (state.status) {
+  @case ('loading') {
+    <h1>Unidad</h1>
+    <app-loading label="Cargando la unidad" />
+  }
+  @case ('error') {
+    <h1>Unidad</h1>
+    <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="unit.reload()" />
+  }
+  @case ('ready') {
+    @let current = state.value;
+    <h1>Unidad {{ current.code }}</h1>
+    <dl class="summary">
+      <div><dt>Edificio</dt><dd><a [routerLink]="['/edificios', current.buildingId]">{{ current.buildingName }}</a></dd></div>
+      <div><dt>Sede cercana</dt><dd>{{ current.campus | label: 'campus' }}</dd></div>
+      <div><dt>Propietario</dt><dd>{{ directory.nameOf(current.ownerUserId) }}</dd></div>
+      <div><dt>Tipo</dt><dd>{{ current.type | label: 'unitType' }}</dd></div>
+      <div><dt>Área</dt><dd>{{ current.areaM2 | decimal }} m2</dd></div>
+      <div><dt>Canon base</dt><dd>{{ current.baseRent | money }}</dd></div>
+      <div><dt>Estado</dt><dd><app-badge [value]="current.status" set="unitStatus" /></dd></div>
+    </dl>
+
+    <section aria-labelledby="unit-status-heading">
+      <h2 id="unit-status-heading">Estado</h2>
+      <app-action-feedback [action]="statusChange" [canReload]="true" (reloadRequested)="unit.reload()" />
+      @switch (current.status) {
+        @case ('AVAILABLE') {
+          <div class="actions">
+            <button type="button" class="button button-secondary" [disabled]="statusChange.pending()" (click)="changeStatus(current, 'UNDER_REPAIR')">Marcar en arreglo</button>
+            <a class="button" routerLink="/contratos/nuevo" [queryParams]="{ unidad: current.id }">Crear contrato</a>
+          </div>
+        }
+        @case ('UNDER_REPAIR') {
+          <div class="actions">
+            <button type="button" class="button" [disabled]="statusChange.pending()" (click)="changeStatus(current, 'AVAILABLE')">Marcar como libre</button>
+          </div>
+        }
+        @case ('LEASED') {
+          <p>
+            La unidad está arrendada: su estado cambia cuando termina el contrato.
+            <a routerLink="/contratos" [queryParams]="{ unidad: current.id }">Ver contratos de la unidad</a>
+          </p>
+        }
+      }
+    </section>
+
+    <section aria-labelledby="unit-photos-heading">
+      <h2 id="unit-photos-heading">Fotos</h2>
+      <app-unit-photos [unitId]="current.id" [photos]="current.photos" (changed)="unit.refresh()" />
+    </section>
+
+    <section aria-labelledby="unit-data-heading">
+      <h2 id="unit-data-heading">Datos de la unidad</h2>
+      <app-action-feedback [action]="update" [canReload]="true" (reloadRequested)="unit.reload()" />
+      @for (generation of unit.generations(); track generation.revision) {
+        <app-unit-form [unit]="current" [action]="update" submitLabel="Guardar cambios" (saved)="save(current, $event)" />
+      }
+    </section>
+  }
+}

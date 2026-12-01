@@ -1,0 +1,65 @@
+<a class="skip-link" href="#contenido" (click)="skipToContent($event)">Saltar al contenido</a>
+
+<header class="masthead">
+  <div class="brand-area">
+    <img class="brand-mark" src="/brand/udistrital-color.svg" alt="U. Distrital" width="136" height="32" />
+  </div>
+  <div class="masthead-text">
+    <p class="product-name">Techo <span>administración</span></p>
+    @if (session.value(); as user) {
+      <p class="signed-in">Sesión de {{ user.name }}</p>
+    }
+  </div>
+</header>
+
+@if (session.value()) {
+  <div class="navigation-bar">
+    <button
+      type="button"
+      class="menu-toggle"
+      aria-controls="navigation"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      Menú
+    </button>
+    <nav id="navigation" class="navigation" aria-label="Principal" [class.navigation-open]="menuOpen()">
+      <ul>
+        @for (section of sections; track section.path) {
+          <li>
+            <a
+              [routerLink]="section.path"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="menuOpen.set(false)"
+              >{{ section.name }}</a
+            >
+          </li>
+        }
+      </ul>
+    </nav>
+  </div>
+}
+
+<main #content id="contenido" class="content" tabindex="-1">
+  @switch (session.state().status) {
+    @case ('loading') {
+      <h1>Consola de administración</h1>
+      <app-loading label="Comprobando tu sesión" />
+    }
+    @case ('error') {
+      @let state = session.state();
+      <h1>Consola de administración</h1>
+      @if (state.status === 'error') {
+        <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="session.reload()" />
+      }
+    }
+    @case ('ready') {
+      <router-outlet />
+    }
+  }
+</main>
+
+<footer class="academic-notice">
+  <p>Proyecto académico, no es un canal oficial de la Universidad Distrital</p>
+</footer>

@@ -1,0 +1,93 @@
+<h1>Tasas</h1>
+
+<section aria-labelledby="ipc-heading">
+  <h2 id="ipc-heading">IPC anual</h2>
+  <p>Si el año ya existe, su porcentaje se reemplaza.</p>
+  <app-action-feedback [action]="ipcSaving" />
+  <form class="form" appFocusFirstInvalid [formGroup]="ipcForm" (ngSubmit)="saveIpc()">
+    <div class="field">
+      <label for="ipc-year">Año</label>
+      <input id="ipc-year" type="number" inputmode="numeric" step="1" formControlName="year" aria-describedby="ipc-year-error" [attr.aria-invalid]="ipcFeedback.invalid('year')" />
+      <p id="ipc-year-error" class="field-error">{{ ipcFeedback.error('year') }}</p>
+    </div>
+    <div class="field">
+      <label for="ipc-percentage">Porcentaje de IPC</label>
+      <input id="ipc-percentage" type="number" inputmode="decimal" step="0.01" formControlName="percentage" aria-describedby="ipc-percentage-error" [attr.aria-invalid]="ipcFeedback.invalid('percentage')" />
+      <p id="ipc-percentage-error" class="field-error">{{ ipcFeedback.error('percentage') }}</p>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button" [disabled]="ipcSaving.pending()">Guardar IPC</button>
+    </div>
+  </form>
+
+  @let ipcState = ipcRates.state();
+  @switch (ipcState.status) {
+    @case ('loading') {
+      <app-loading label="Cargando tasas de IPC" />
+    }
+    @case ('error') {
+      <app-problem-alert [problem]="ipcState.problem" retryLabel="Reintentar" (retry)="ipcRates.reload()" />
+    }
+    @case ('ready') {
+      @if (ipcState.value.length === 0) {
+        <p class="empty">Aún no hay tasas de IPC.</p>
+      } @else {
+        <table class="data">
+          <caption>Tasas de IPC registradas</caption>
+          <thead><tr><th scope="col">Año</th><th scope="col">Porcentaje</th></tr></thead>
+          <tbody>
+            @for (rate of ipcState.value; track rate.year) {
+              <tr><th scope="row" data-label="Año">{{ rate.year }}</th><td data-label="Porcentaje">{{ rate.percentage | decimal }} %</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  }
+</section>
+
+<section aria-labelledby="late-fee-heading">
+  <h2 id="late-fee-heading">Interés de mora</h2>
+  <p>La tasa rige desde la fecha que indiques. Sin una tasa vigente no se cobra interés.</p>
+  <app-action-feedback [action]="lateFeeSaving" />
+  <form class="form" appFocusFirstInvalid [formGroup]="lateFeeForm" (ngSubmit)="saveLateFee()">
+    <div class="field">
+      <label for="late-fee-valid-from">Vigente desde</label>
+      <input id="late-fee-valid-from" type="date" formControlName="validFrom" aria-describedby="late-fee-valid-from-error" [attr.aria-invalid]="lateFeeFeedback.invalid('validFrom')" />
+      <p id="late-fee-valid-from-error" class="field-error">{{ lateFeeFeedback.error('validFrom') }}</p>
+    </div>
+    <div class="field">
+      <label for="late-fee-monthly">Tasa mensual en porcentaje</label>
+      <input id="late-fee-monthly" type="number" inputmode="decimal" step="0.01" formControlName="monthlyRate" aria-describedby="late-fee-monthly-error" [attr.aria-invalid]="lateFeeFeedback.invalid('monthlyRate')" />
+      <p id="late-fee-monthly-error" class="field-error">{{ lateFeeFeedback.error('monthlyRate') }}</p>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button" [disabled]="lateFeeSaving.pending()">Guardar tasa de mora</button>
+    </div>
+  </form>
+
+  @let lateFeeState = lateFeeRates.state();
+  @switch (lateFeeState.status) {
+    @case ('loading') {
+      <app-loading label="Cargando tasas de mora" />
+    }
+    @case ('error') {
+      <app-problem-alert [problem]="lateFeeState.problem" retryLabel="Reintentar" (retry)="lateFeeRates.reload()" />
+    }
+    @case ('ready') {
+      @if (lateFeeState.value.length === 0) {
+        <p class="empty">Aún no hay tasas de mora.</p>
+      } @else {
+        <table class="data">
+          <caption>Tasas de mora registradas</caption>
+          <thead><tr><th scope="col">Vigente desde</th><th scope="col">Tasa mensual</th></tr></thead>
+          <tbody>
+            @for (rate of lateFeeState.value; track rate.validFrom) {
+              <tr><th scope="row" data-label="Vigente desde">{{ rate.validFrom | day }}</th><td data-label="Tasa mensual">{{ toPercent(rate.monthlyRate) | decimal }} %</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  }
+</section>

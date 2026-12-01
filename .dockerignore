@@ -1,0 +1,15 @@
+*
+!Dockerfile
+!angular.json
+!jest.config.js
+!package-lock.json
+!package.json
+!tsconfig.app.json
+!tsconfig.json
+!tsconfig.spec.json
+!nginx/default.conf.template
+!src/**/*.css
+!src/**/*.html
+!src/**/*.ts
+!tests/**/*.sh
+!tests/**/*.ts

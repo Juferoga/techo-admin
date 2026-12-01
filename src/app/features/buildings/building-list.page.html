@@ -1,0 +1,50 @@
+<div class="page-heading">
+  <h1>Edificios</h1>
+  <a class="button" routerLink="/edificios/nuevo">Nuevo edificio</a>
+</div>
+
+<div class="filters">
+  <div class="field">
+    <label for="campus-filter">Sede cercana</label>
+    <select #campusFilter id="campus-filter" (change)="filter(campusFilter.value)">
+      <option value="">Todas</option>
+      @for (campus of campuses; track campus) {
+        <option [value]="campus">{{ campus | label: 'campus' }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+@let state = buildings.state();
+@switch (state.status) {
+  @case ('loading') {
+    <app-loading label="Cargando edificios" />
+  }
+  @case ('error') {
+    <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="buildings.reload()" />
+  }
+  @case ('ready') {
+    @if (state.value.items.length === 0) {
+      <p class="empty">No hay edificios con este filtro.</p>
+    } @else {
+      <table class="data">
+        <caption>Edificios registrados</caption>
+        <thead>
+          <tr><th scope="col">Nombre</th><th scope="col">Dirección</th><th scope="col">Ciudad</th><th scope="col">Sede cercana</th><th scope="col">Propietario</th></tr>
+        </thead>
+        <tbody>
+          @for (building of state.value.items; track building.id) {
+            <tr>
+              <th scope="row" data-label="Nombre"><a [routerLink]="['/edificios', building.id]">{{ building.name }}</a></th>
+              <td data-label="Dirección">{{ building.address }}</td>
+              <td data-label="Ciudad">{{ building.city }}</td>
+              <td data-label="Sede cercana">{{ building.campus | label: 'campus' }}</td>
+              <td data-label="Propietario">{{ directory.nameOf(building.ownerUserId) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <app-pager [page]="state.value.page" [size]="state.value.size" [total]="state.value.total" (pageChange)="search($event)" />
+  }
+}

@@ -1,0 +1,150 @@
+<p class="breadcrumb"><a routerLink="/contratos">Volver a contratos</a></p>
+
+@let state = lease.state();
+@switch (state.status) {
+  @case ('loading') {
+    <h1>Contrato</h1>
+    <app-loading label="Cargando el contrato" />
+  }
+  @case ('error') {
+    <h1>Contrato</h1>
+    <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="lease.reload()" />
+  }
+  @case ('ready') {
+    @let current = state.value;
+    <h1>Contrato de {{ current.buildingName }}, {{ current.unitCode }}</h1>
+    <dl class="summary">
+      <div><dt>Estado</dt><dd><app-badge [value]="current.status" set="leaseStatus" /></dd></div>
+      <div><dt>Unidad</dt><dd><a [routerLink]="['/unidades', current.unitId]">{{ current.unitCode }}</a></dd></div>
+      <div><dt>Inquilino</dt><dd>{{ directory.nameOf(current.tenantUserId) }}</dd></div>
+      <div><dt>Propietario</dt><dd>{{ directory.nameOf(current.ownerUserId) }}</dd></div>
+      <div><dt>Canon</dt><dd>{{ current.rentAmount | money }}</dd></div>
+      <div><dt>Día de pago</dt><dd>{{ current.paymentDay }}</dd></div>
+      <div><dt>Fecha inicial</dt><dd>{{ current.startDate | day }}</dd></div>
+      <div><dt>Fecha final</dt><dd>{{ current.endDate | day }}</dd></div>
+    </dl>
+
+    <app-action-feedback [action]="lifecycle" [canReload]="true" (reloadRequested)="lease.reload()" />
+
+    @if (current.status === 'DRAFT') {
+      <section aria-labelledby="activation-heading">
+        <h2 id="activation-heading">Activación</h2>
+        <p>Al activarlo, la unidad pasa a arrendada y se avisa a las partes.</p>
+        <app-confirm-button label="Activar contrato" question="¿Activar este contrato?" [disabled]="lifecycle.pending()" (confirmed)="activate()" />
+      </section>
+    }
+
+    @if (current.status === 'ACTIVE') {
+      <section aria-labelledby="increase-heading">
+        <h2 id="increase-heading">Incremento por IPC</h2>
+        <app-action-feedback [action]="increase" [canReload]="true" (reloadRequested)="lease.reload()" />
+        @let rateState = ipcRates.state();
+        @switch (rateState.status) {
+          @case ('loading') {
+            <app-loading label="Cargando tasas de IPC" />
+          }
+          @case ('error') {
+            <app-problem-alert [problem]="rateState.problem" retryLabel="Reintentar" (retry)="ipcRates.reload()" />
+          }
+          @case ('ready') {
+            @if (rateState.value.length === 0) {
+              <p class="empty">Primero registra una tasa de IPC. <a routerLink="/tasas">Ir a tasas</a></p>
+            } @else {
+              <form class="form" appFocusFirstInvalid [formGroup]="increaseForm" (ngSubmit)="applyIncrease()">
+                <div class="field">
+                  <label for="increase-year">Año del IPC</label>
+                  <select id="increase-year" formControlName="ipcYear" aria-describedby="increase-year-error" [attr.aria-invalid]="increaseFeedback.invalid('ipcYear')">
+                    <option [ngValue]="null">Elige un año</option>
+                    @for (rate of rateState.value; track rate.year) {
+                      <option [ngValue]="rate.year">{{ rate.year }} ({{ rate.percentage | decimal }} %)</option>
+                    }
+                  </select>
+                  <p id="increase-year-error" class="field-error">{{ increaseFeedback.error('ipcYear') }}</p>
+                </div>
+                <div class="field">
+                  <label for="increase-date">Fecha de aplicación</label>
+                  <input id="increase-date" type="date" formControlName="effectiveDate" aria-describedby="increase-date-error" [attr.aria-invalid]="increaseFeedback.invalid('effectiveDate')" />
+                  <p id="increase-date-error" class="field-error">{{ increaseFeedback.error('effectiveDate') }}</p>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="button" [disabled]="increase.pending()">Aplicar incremento</button>
+                </div>
+              </form>
+            }
+          }
+        }
+      </section>
+
+      <section aria-labelledby="termination-heading">
+        <h2 id="termination-heading">Terminación</h2>
+        <form class="form" [formGroup]="terminationForm">
+          <div class="field form-wide">
+            <label for="termination-reason">Motivo de la terminación</label>
+            <textarea #reasonField id="termination-reason" rows="3" formControlName="reason" aria-describedby="termination-reason-error" [attr.aria-invalid]="terminationFeedback.invalid('reason')"></textarea>
+            <p id="termination-reason-error" class="field-error">{{ terminationFeedback.error('reason') }}</p>
+          </div>
+          <div class="form-actions">
+            <app-confirm-button label="Terminar contrato" question="¿Terminar este contrato? La unidad quedará libre." [canAsk]="reasonIsValid" [disabled]="lifecycle.pending()" (confirmed)="terminate()" />
+          </div>
+        </form>
+      </section>
+    }
+
+    <section aria-labelledby="guarantors-heading">
+      <h2 id="guarantors-heading">Fiadores</h2>
+      @if (current.guarantors.length === 0) {
+        <p class="empty">Este contrato no tiene fiadores.</p>
+      } @else {
+        <table class="data">
+          <caption>Fiadores del contrato</caption>
+          <thead>
+            <tr><th scope="col">Nombre</th><th scope="col">Documento</th><th scope="col">Teléfono</th><th scope="col">Correo</th></tr>
+          </thead>
+          <tbody>
+            @for (guarantor of current.guarantors; track $index) {
+              <tr>
+                <th scope="row" data-label="Nombre">{{ guarantor.fullName }}</th>
+                <td data-label="Documento">{{ guarantor.documentNumber }}</td>
+                <td data-label="Teléfono">{{ guarantor.phone }}</td>
+                <td data-label="Correo">{{ guarantor.email }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section aria-labelledby="documents-heading">
+      <h2 id="documents-heading">Documentos</h2>
+      <app-lease-documents [leaseId]="current.id" [documents]="current.documents" (changed)="lease.refresh()" />
+    </section>
+
+    <section aria-labelledby="rent-history-heading">
+      <h2 id="rent-history-heading">Cambios de canon</h2>
+      @if (current.rentChanges.length === 0) {
+        <p class="empty">El canon no ha cambiado.</p>
+      } @else {
+        <table class="data">
+          <caption>Incrementos aplicados</caption>
+          <thead>
+            <tr><th scope="col">Fecha</th><th scope="col">Año del IPC</th><th scope="col">Canon anterior</th><th scope="col">Canon nuevo</th></tr>
+          </thead>
+          <tbody>
+            @for (change of current.rentChanges; track change.effectiveDate) {
+              <tr>
+                <th scope="row" data-label="Fecha">{{ change.effectiveDate | day }}</th>
+                <td data-label="Año del IPC">{{ change.ipcYear }}</td>
+                <td data-label="Canon anterior">{{ change.previousAmount | money }}</td>
+                <td data-label="Canon nuevo">{{ change.newAmount | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    @if (current.status !== 'DRAFT') {
+      <p><a routerLink="/cuentas" [queryParams]="{ contrato: current.id }">Ver cuentas de cobro del contrato</a></p>
+    }
+  }
+}

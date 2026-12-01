@@ -1,0 +1,99 @@
+<p class="breadcrumb"><a routerLink="/contratos">Volver a contratos</a></p>
+<h1>Nuevo contrato</h1>
+
+@let state = options.state();
+@switch (state.status) {
+  @case ('loading') {
+    <app-loading label="Cargando unidades libres e inquilinos" />
+  }
+  @case ('error') {
+    <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="options.reload()" />
+  }
+  @case ('ready') {
+    @if (state.value.units.length === 0) {
+      <p class="empty">No hay unidades libres. <a routerLink="/unidades">Revisa las unidades</a></p>
+    } @else if (state.value.tenants.length === 0) {
+      <p class="empty">No hay usuarios en el grupo de inquilinos.</p>
+    } @else {
+      <p>El contrato queda en borrador hasta que lo actives.</p>
+      <app-action-feedback [action]="creation" />
+      <form class="form" appFocusFirstInvalid [formGroup]="form" (ngSubmit)="create()">
+        <div class="field">
+          <label for="lease-unit">Unidad libre</label>
+          <select id="lease-unit" formControlName="unitId" (change)="suggestRent(state.value.units)" aria-describedby="lease-unit-error" [attr.aria-invalid]="feedback.invalid('unitId')">
+            <option value="">Elige una unidad</option>
+            @for (unit of state.value.units; track unit.id) {
+              <option [value]="unit.id">{{ unit.buildingName }}, {{ unit.code }} ({{ unit.baseRent | money }})</option>
+            }
+          </select>
+          <p id="lease-unit-error" class="field-error">{{ feedback.error('unitId') }}</p>
+        </div>
+        <div class="field">
+          <label for="lease-tenant">Inquilino</label>
+          <select id="lease-tenant" formControlName="tenantUserId" aria-describedby="lease-tenant-error" [attr.aria-invalid]="feedback.invalid('tenantUserId')">
+            <option value="">Elige un inquilino</option>
+            @for (tenant of state.value.tenants; track tenant.userId) {
+              <option [value]="tenant.userId">{{ tenant.name }} ({{ tenant.userId }})</option>
+            }
+          </select>
+          <p id="lease-tenant-error" class="field-error">{{ feedback.error('tenantUserId') }}</p>
+        </div>
+        <div class="field">
+          <label for="lease-rent">Canon en pesos</label>
+          <input id="lease-rent" type="number" inputmode="numeric" step="1" formControlName="rentAmount" aria-describedby="lease-rent-error" [attr.aria-invalid]="feedback.invalid('rentAmount')" />
+          <p id="lease-rent-error" class="field-error">{{ feedback.error('rentAmount') }}</p>
+        </div>
+        <div class="field">
+          <label for="lease-payment-day">Día de pago (1 a 28)</label>
+          <input id="lease-payment-day" type="number" inputmode="numeric" step="1" formControlName="paymentDay" aria-describedby="lease-payment-day-error" [attr.aria-invalid]="feedback.invalid('paymentDay')" />
+          <p id="lease-payment-day-error" class="field-error">{{ feedback.error('paymentDay') }}</p>
+        </div>
+        <div class="field">
+          <label for="lease-start">Fecha inicial</label>
+          <input id="lease-start" type="date" formControlName="startDate" aria-describedby="lease-start-error" [attr.aria-invalid]="feedback.invalid('startDate')" />
+          <p id="lease-start-error" class="field-error">{{ feedback.error('startDate') }}</p>
+        </div>
+        <div class="field">
+          <label for="lease-end">Fecha final</label>
+          <input id="lease-end" type="date" formControlName="endDate" aria-describedby="lease-end-error" [attr.aria-invalid]="feedback.invalid('endDate')" />
+          <p id="lease-end-error" class="field-error">{{ feedback.error('endDate') }}</p>
+        </div>
+
+        <div formArrayName="guarantors" class="form-wide">
+          @for (group of guarantors.controls; track group; let index = $index) {
+            <fieldset [formGroupName]="index">
+              <legend>Fiador {{ index + 1 }}</legend>
+              <div class="field">
+                <label [for]="'guarantor-name-' + index">Nombre completo</label>
+                <input [id]="'guarantor-name-' + index" formControlName="fullName" autocomplete="off" [attr.aria-describedby]="'guarantor-name-error-' + index" [attr.aria-invalid]="feedback.invalid('guarantors.' + index + '.fullName')" />
+                <p [id]="'guarantor-name-error-' + index" class="field-error">{{ feedback.error('guarantors.' + index + '.fullName') }}</p>
+              </div>
+              <div class="field">
+                <label [for]="'guarantor-document-' + index">Documento</label>
+                <input [id]="'guarantor-document-' + index" formControlName="documentNumber" autocomplete="off" [attr.aria-describedby]="'guarantor-document-error-' + index" [attr.aria-invalid]="feedback.invalid('guarantors.' + index + '.documentNumber')" />
+                <p [id]="'guarantor-document-error-' + index" class="field-error">{{ feedback.error('guarantors.' + index + '.documentNumber') }}</p>
+              </div>
+              <div class="field">
+                <label [for]="'guarantor-phone-' + index">Teléfono</label>
+                <input [id]="'guarantor-phone-' + index" type="tel" formControlName="phone" autocomplete="off" [attr.aria-describedby]="'guarantor-phone-error-' + index" [attr.aria-invalid]="feedback.invalid('guarantors.' + index + '.phone')" />
+                <p [id]="'guarantor-phone-error-' + index" class="field-error">{{ feedback.error('guarantors.' + index + '.phone') }}</p>
+              </div>
+              <div class="field">
+                <label [for]="'guarantor-email-' + index">Correo</label>
+                <input [id]="'guarantor-email-' + index" type="email" formControlName="email" autocomplete="off" [attr.aria-describedby]="'guarantor-email-error-' + index" [attr.aria-invalid]="feedback.invalid('guarantors.' + index + '.email')" />
+                <p [id]="'guarantor-email-error-' + index" class="field-error">{{ feedback.error('guarantors.' + index + '.email') }}</p>
+              </div>
+              @if (guarantors.length > 1) {
+                <button type="button" class="button button-secondary" (click)="removeGuarantor(index)">Quitar fiador {{ index + 1 }}</button>
+              }
+            </fieldset>
+          }
+        </div>
+        <div class="form-actions">
+          <button type="button" class="button button-secondary" (click)="addGuarantor()">Agregar otro fiador</button>
+          <button type="submit" class="button" [disabled]="creation.pending()">Crear contrato</button>
+        </div>
+      </form>
+    }
+  }
+}

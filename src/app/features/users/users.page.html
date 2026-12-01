@@ -1,0 +1,49 @@
+<div class="page-heading">
+  <h1>Usuarios</h1>
+</div>
+<p>Los usuarios se administran en el directorio; aquí solo los consultas.</p>
+
+<div class="filters">
+  <div class="field">
+    <label for="group-filter">Grupo</label>
+    <select #groupFilter id="group-filter" (change)="filter(groupFilter.value)">
+      <option value="">Todos</option>
+      @for (group of groups; track group) {
+        <option [value]="group">{{ group | label: 'userGroup' }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+@let state = users.state();
+@switch (state.status) {
+  @case ('loading') {
+    <app-loading label="Cargando usuarios" />
+  }
+  @case ('error') {
+    <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="users.reload()" />
+  }
+  @case ('ready') {
+    @if (state.value.items.length === 0) {
+      <p class="empty">No hay usuarios en este grupo.</p>
+    } @else {
+      <table class="data">
+        <caption>Usuarios del directorio</caption>
+        <thead>
+          <tr><th scope="col">Usuario</th><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Grupos</th></tr>
+        </thead>
+        <tbody>
+          @for (user of state.value.items; track user.userId) {
+            <tr>
+              <th scope="row" data-label="Usuario">{{ user.userId }}</th>
+              <td data-label="Nombre">{{ user.name }}</td>
+              <td data-label="Correo">{{ user.email }}</td>
+              <td data-label="Grupos">{{ user.groups.join(', ') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <app-pager [page]="state.value.page" [size]="state.value.size" [total]="state.value.total" (pageChange)="search($event)" />
+  }
+}

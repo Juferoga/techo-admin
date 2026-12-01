@@ -1,0 +1,112 @@
+<p class="breadcrumb"><a routerLink="/mantenimiento">Volver a mantenimiento</a></p>
+
+@let state = request.state();
+@switch (state.status) {
+  @case ('loading') {
+    <h1>Solicitud de mantenimiento</h1>
+    <app-loading label="Cargando la solicitud" />
+  }
+  @case ('error') {
+    <h1>Solicitud de mantenimiento</h1>
+    <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="request.reload()" />
+  }
+  @case ('ready') {
+    @let current = state.value;
+    <h1>Solicitud de {{ current.category | label: 'requestCategory' }}</h1>
+    <p class="lead">{{ current.description }}</p>
+    <dl class="summary">
+      <div><dt>Estado</dt><dd><app-badge [value]="current.status" set="requestStatus" /></dd></div>
+      <div><dt>Prioridad</dt><dd><app-badge [value]="current.priority" set="requestPriority" /></dd></div>
+      <div><dt>Canal</dt><dd>{{ current.channel | label: 'requestChannel' }}</dd></div>
+      <div><dt>Inquilino</dt><dd>{{ directory.nameOf(current.tenantUserId) }}</dd></div>
+      <div><dt>Propietario</dt><dd>{{ directory.nameOf(current.ownerUserId) }}</dd></div>
+      <div><dt>Técnico</dt><dd>{{ current.technicianUserId ? directory.nameOf(current.technicianUserId) : 'Sin asignar' }}</dd></div>
+      <div><dt>Creada</dt><dd>{{ current.createdAt | instant }}</dd></div>
+      @if (current.closedAt) {
+        <div><dt>Cerrada</dt><dd>{{ current.closedAt | instant }}</dd></div>
+      }
+      <div><dt>Inmueble</dt><dd><a [routerLink]="['/unidades', current.unitId]">Ver unidad</a>, <a [routerLink]="['/contratos', current.leaseId]">ver contrato</a></dd></div>
+    </dl>
+
+    @if (current.closingNotes) {
+      <section aria-labelledby="closing-heading">
+        <h2 id="closing-heading">Notas de cierre</h2>
+        <p>{{ current.closingNotes }}</p>
+      </section>
+    }
+
+    <section aria-labelledby="assignment-heading">
+      <h2 id="assignment-heading">Asignación</h2>
+      <app-action-feedback [action]="assignment" [canReload]="true" (reloadRequested)="request.reload()" />
+      @if (assignable(current.status)) {
+        @let technicianState = technicians.state();
+        @switch (technicianState.status) {
+          @case ('loading') {
+            <app-loading label="Cargando técnicos" />
+          }
+          @case ('error') {
+            <app-problem-alert [problem]="technicianState.problem" retryLabel="Reintentar" (retry)="technicians.reload()" />
+          }
+          @case ('ready') {
+            @if (technicianState.value.length === 0) {
+              <p class="empty">No hay usuarios en el grupo de técnicos.</p>
+            } @else {
+              <form class="form" appFocusFirstInvalid [formGroup]="form" (ngSubmit)="assign()">
+                <div class="field">
+                  <label for="assignment-technician">Técnico</label>
+                  <select id="assignment-technician" formControlName="technicianUserId" aria-describedby="assignment-technician-error" [attr.aria-invalid]="feedback.invalid('technicianUserId')">
+                    <option value="">Elige un técnico</option>
+                    @for (technician of technicianState.value; track technician.userId) {
+                      <option [value]="technician.userId">{{ technician.name }} ({{ technician.userId }})</option>
+                    }
+                  </select>
+                  <p id="assignment-technician-error" class="field-error">{{ feedback.error('technicianUserId') }}</p>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="button" [disabled]="assignment.pending()">{{ current.technicianUserId ? 'Reasignar técnico' : 'Asignar técnico' }}</button>
+                </div>
+              </form>
+            }
+          }
+        }
+      } @else {
+        <p>Solo se asigna técnico a solicitudes abiertas o asignadas.</p>
+      }
+    </section>
+
+    <section aria-labelledby="attachments-heading">
+      <h2 id="attachments-heading">Fotos y evidencias</h2>
+      @if (current.attachments.length === 0) {
+        <p class="empty">Esta solicitud no tiene archivos.</p>
+      } @else {
+        <ul class="gallery">
+          @for (attachment of current.attachments; track attachment.id; let index = $index) {
+            <li>
+              <a [href]="attachment.url" target="_blank" rel="noopener noreferrer">
+                <img [src]="attachment.url" [alt]="(attachment.kind | label: 'attachmentKind') + ' ' + (index + 1)" loading="lazy" />
+              </a>
+              <span>{{ attachment.kind | label: 'attachmentKind' }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section aria-labelledby="history-heading">
+      <h2 id="history-heading">Historial</h2>
+      <ol class="timeline">
+        @for (change of current.history; track $index) {
+          <li>
+            <p>
+              <strong>{{ change.fromStatus ? (change.fromStatus | label: 'requestStatus') + ' a ' : '' }}{{ change.toStatus | label: 'requestStatus' }}</strong>
+              por {{ directory.nameOf(change.changedBy) }}, {{ change.changedAt | instant }}
+            </p>
+            @if (change.note) {
+              <p>{{ change.note }}</p>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  }
+}

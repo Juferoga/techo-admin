@@ -1,0 +1,52 @@
+<div class="page-heading">
+  <h1>Unidades</h1>
+</div>
+<p>Para crear una unidad, entra a su edificio.</p>
+
+<form class="filters" [formGroup]="filters" (change)="search(0)">
+  <div class="field">
+    <label for="unit-status-filter">Estado</label>
+    <select id="unit-status-filter" formControlName="status">
+      <option value="">Todos</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ status | label: 'unitStatus' }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="unit-type-filter">Tipo</label>
+    <select id="unit-type-filter" formControlName="type">
+      <option value="">Todos</option>
+      @for (type of types; track type) {
+        <option [value]="type">{{ type | label: 'unitType' }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="unit-campus-filter">Sede cercana</label>
+    <select id="unit-campus-filter" formControlName="campus">
+      <option value="">Todas</option>
+      @for (campus of campuses; track campus) {
+        <option [value]="campus">{{ campus | label: 'campus' }}</option>
+      }
+    </select>
+  </div>
+</form>
+
+@let state = units.state();
+@switch (state.status) {
+  @case ('loading') {
+    <app-loading label="Cargando unidades" />
+  }
+  @case ('error') {
+    <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="units.reload()" />
+  }
+  @case ('ready') {
+    @if (state.value.items.length === 0) {
+      <p class="empty">No hay unidades con estos filtros.</p>
+    } @else {
+      <app-unit-table [units]="state.value.items" caption="Unidades registradas" />
+    }
+    <app-pager [page]="state.value.page" [size]="state.value.size" [total]="state.value.total" (pageChange)="search($event)" />
+  }
+}

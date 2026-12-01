@@ -1,0 +1,42 @@
+<app-action-feedback [action]="upload" />
+<div class="filters">
+  <div class="field">
+    <label for="document-kind">Tipo de documento</label>
+    <select #kind id="document-kind">
+      @for (option of kinds; track option) {
+        <option [value]="option">{{ option | label: 'documentKind' }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="document-file">Agregar documento PDF</label>
+    <input #picker id="document-file" type="file" [accept]="accepted" [disabled]="upload.pending()" (change)="send(kind.value, picker)" />
+  </div>
+</div>
+@if (upload.pending()) {
+  <p class="loading" role="status">Subiendo el documento</p>
+}
+
+<app-action-feedback [action]="download" />
+@if (documents().length === 0) {
+  <p class="empty">Este contrato aún no tiene documentos.</p>
+} @else {
+  <table class="data">
+    <caption>Documentos del contrato</caption>
+    <thead>
+      <tr><th scope="col">Archivo</th><th scope="col">Tipo</th><th scope="col">Fecha</th><th scope="col">Acción</th></tr>
+    </thead>
+    <tbody>
+      @for (document of documents(); track document.id) {
+        <tr>
+          <th scope="row" data-label="Archivo">{{ document.fileName }}</th>
+          <td data-label="Tipo">{{ document.kind | label: 'documentKind' }}</td>
+          <td data-label="Fecha">{{ document.createdAt | instant }}</td>
+          <td data-label="Acción">
+            <button type="button" class="button button-secondary" [disabled]="download.pending()" [attr.aria-label]="'Descargar ' + document.fileName" (click)="open(document)">Descargar</button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

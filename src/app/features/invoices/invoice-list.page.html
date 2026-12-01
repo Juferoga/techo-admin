@@ -1,0 +1,99 @@
+<h1>Cuentas de cobro</h1>
+
+<div class="panels">
+  <section class="panel" aria-labelledby="generation-heading">
+    <h2 id="generation-heading">Generar cuentas</h2>
+    <p>Toma los contratos activos. Repetirlo no duplica cuentas.</p>
+    <app-action-feedback [action]="generation" />
+    <form appFocusFirstInvalid [formGroup]="generationForm" (ngSubmit)="generate()">
+      <div class="field">
+        <label for="generation-period">Periodo (AAAA-MM)</label>
+        <input id="generation-period" type="month" placeholder="AAAA-MM" formControlName="period" aria-describedby="generation-period-error" [attr.aria-invalid]="generationFeedback.invalid('period')" />
+        <p id="generation-period-error" class="field-error">{{ generationFeedback.error('period') }}</p>
+      </div>
+      <button type="submit" class="button" [disabled]="generation.pending()">Generar cuentas</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="evaluation-heading">
+    <h2 id="evaluation-heading">Evaluar mora</h2>
+    <p>Marca las cuentas vencidas y recalcula el interés. Sin fecha de corte se usa la de hoy.</p>
+    <app-action-feedback [action]="evaluation" />
+    <form [formGroup]="evaluationForm" (ngSubmit)="evaluate()">
+      <div class="field">
+        <label for="evaluation-date">Fecha de corte (opcional)</label>
+        <input id="evaluation-date" type="date" formControlName="asOf" aria-describedby="evaluation-date-error" [attr.aria-invalid]="evaluationFeedback.invalid('asOf')" />
+        <p id="evaluation-date-error" class="field-error">{{ evaluationFeedback.error('asOf') }}</p>
+      </div>
+      <button type="submit" class="button" [disabled]="evaluation.pending()">Evaluar mora</button>
+    </form>
+  </section>
+</div>
+
+<section aria-labelledby="invoices-heading">
+  <h2 id="invoices-heading">Consulta</h2>
+  @if (leaseId()) {
+    <p>Ves solo las cuentas de un contrato. <a routerLink="/cuentas">Ver todas</a></p>
+  }
+  <form class="filters" [formGroup]="filters" (change)="search(0)">
+    <div class="field">
+      <label for="invoice-status-filter">Estado</label>
+      <select id="invoice-status-filter" formControlName="status">
+        <option value="">Todos</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ status | label: 'invoiceStatus' }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="invoice-period-filter">Periodo</label>
+      <input id="invoice-period-filter" type="month" placeholder="AAAA-MM" formControlName="period" />
+    </div>
+    <div class="field">
+      <label for="invoice-tenant-filter">Inquilino</label>
+      <select id="invoice-tenant-filter" formControlName="tenantUserId">
+        <option value="">Todos</option>
+        @for (tenant of tenants.value() ?? []; track tenant.userId) {
+          <option [value]="tenant.userId">{{ tenant.name }}</option>
+        }
+      </select>
+    </div>
+  </form>
+
+  @let state = invoices.state();
+  @switch (state.status) {
+    @case ('loading') {
+      <app-loading label="Cargando cuentas" />
+    }
+    @case ('error') {
+      <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="invoices.reload()" />
+    }
+    @case ('ready') {
+      @if (state.value.items.length === 0) {
+        <p class="empty">No hay cuentas de cobro con estos filtros.</p>
+      } @else {
+        <table class="data">
+          <caption>Cuentas de cobro</caption>
+          <thead>
+            <tr><th scope="col">Periodo</th><th scope="col">Inquilino</th><th scope="col">Vence</th><th scope="col">Total</th><th scope="col">Saldo</th><th scope="col">Estado</th></tr>
+          </thead>
+          <tbody>
+            @for (invoice of state.value.items; track invoice.id) {
+              <tr>
+                <th scope="row" data-label="Periodo">
+                  <a [routerLink]="['/cuentas', invoice.id]" [attr.aria-label]="'Cuenta de ' + invoice.period + ' de ' + directory.nameOf(invoice.tenantUserId)">{{ invoice.period }}</a>
+                </th>
+                <td data-label="Inquilino">{{ directory.nameOf(invoice.tenantUserId) }}</td>
+                <td data-label="Vence">{{ invoice.dueDate | day }}</td>
+                <td data-label="Total">{{ invoice.totalAmount | money }}</td>
+                <td data-label="Saldo">{{ invoice.pendingAmount | money }}</td>
+                <td data-label="Estado"><app-badge [value]="invoice.status" set="invoiceStatus" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      <app-pager [page]="state.value.page" [size]="state.value.size" [total]="state.value.total" (pageChange)="search($event)" />
+    }
+  }
+</section>

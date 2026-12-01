@@ -1,0 +1,57 @@
+<h1>Mantenimiento</h1>
+
+<form class="filters" [formGroup]="filters" (change)="search(0)">
+  <div class="field">
+    <label for="request-status-filter">Estado</label>
+    <select id="request-status-filter" formControlName="status">
+      <option value="">Todos</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ status | label: 'requestStatus' }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="request-technician-filter">Técnico</label>
+    <select id="request-technician-filter" formControlName="technicianUserId">
+      <option value="">Todos</option>
+      @for (technician of technicians.value() ?? []; track technician.userId) {
+        <option [value]="technician.userId">{{ technician.name }}</option>
+      }
+    </select>
+  </div>
+</form>
+
+@let state = requests.state();
+@switch (state.status) {
+  @case ('loading') {
+    <app-loading label="Cargando solicitudes" />
+  }
+  @case ('error') {
+    <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="requests.reload()" />
+  }
+  @case ('ready') {
+    @if (state.value.items.length === 0) {
+      <p class="empty">No hay solicitudes con estos filtros.</p>
+    } @else {
+      <table class="data">
+        <caption>Solicitudes de mantenimiento</caption>
+        <thead>
+          <tr><th scope="col">Solicitud</th><th scope="col">Categoría</th><th scope="col">Prioridad</th><th scope="col">Técnico</th><th scope="col">Creada</th><th scope="col">Estado</th></tr>
+        </thead>
+        <tbody>
+          @for (request of state.value.items; track request.id) {
+            <tr>
+              <th scope="row" data-label="Solicitud"><a [routerLink]="['/mantenimiento', request.id]">{{ request.description }}</a></th>
+              <td data-label="Categoría">{{ request.category | label: 'requestCategory' }}</td>
+              <td data-label="Prioridad"><app-badge [value]="request.priority" set="requestPriority" /></td>
+              <td data-label="Técnico">{{ request.technicianUserId ? directory.nameOf(request.technicianUserId) : 'Sin asignar' }}</td>
+              <td data-label="Creada">{{ request.createdAt | instant }}</td>
+              <td data-label="Estado"><app-badge [value]="request.status" set="requestStatus" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <app-pager [page]="state.value.page" [size]="state.value.size" [total]="state.value.total" (pageChange)="search($event)" />
+  }
+}

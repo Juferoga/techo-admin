@@ -1,0 +1,60 @@
+<div class="page-heading">
+  <h1>Tablero</h1>
+  <button type="button" class="button button-secondary" (click)="dashboard.reload()">Actualizar</button>
+</div>
+
+@let state = dashboard.state();
+@switch (state.status) {
+  @case ('loading') {
+    <app-loading label="Cargando el tablero" />
+  }
+  @case ('error') {
+    <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="dashboard.reload()" />
+  }
+  @case ('ready') {
+    @let summary = state.value;
+    @if (summary.units.total === 0) {
+      <p class="empty">Aún no hay unidades. <a routerLink="/edificios">Crea un edificio para empezar</a>.</p>
+    }
+    <section aria-labelledby="units-summary">
+      <h2 id="units-summary">Unidades</h2>
+      <ul class="stats">
+        <li><a routerLink="/unidades"><strong>{{ summary.units.total }}</strong> Total</a></li>
+        <li data-tone="green">
+          <a routerLink="/unidades" [queryParams]="{ estado: 'AVAILABLE' }"><strong>{{ summary.units.available }}</strong> Libres</a>
+        </li>
+        <li data-tone="blue">
+          <a routerLink="/unidades" [queryParams]="{ estado: 'LEASED' }"><strong>{{ summary.units.leased }}</strong> Arrendadas</a>
+        </li>
+        <li data-tone="yellow">
+          <a routerLink="/unidades" [queryParams]="{ estado: 'UNDER_REPAIR' }"><strong>{{ summary.units.underRepair }}</strong> En arreglo</a>
+        </li>
+      </ul>
+    </section>
+    <section aria-labelledby="overdue-summary">
+      <h2 id="overdue-summary">Cartera en mora</h2>
+      <ul class="stats">
+        <li data-tone="red">
+          <a routerLink="/cuentas" [queryParams]="{ estado: 'OVERDUE' }"><strong>{{ summary.overdue.count }}</strong> Cuentas en mora</a>
+        </li>
+        <li data-tone="red">
+          <a routerLink="/cuentas" [queryParams]="{ estado: 'OVERDUE' }"><strong>{{ summary.overdue.amount | money }}</strong> Saldo en mora</a>
+        </li>
+      </ul>
+    </section>
+    <section aria-labelledby="maintenance-summary">
+      <h2 id="maintenance-summary">Mantenimiento</h2>
+      <ul class="stats">
+        <li data-tone="yellow">
+          <a routerLink="/mantenimiento" [queryParams]="{ estado: 'OPEN' }"><strong>{{ summary.maintenance.open }}</strong> Abiertas</a>
+        </li>
+        <li data-tone="blue">
+          <a routerLink="/mantenimiento" [queryParams]="{ estado: 'ASSIGNED' }"><strong>{{ summary.maintenance.assigned }}</strong> Asignadas</a>
+        </li>
+        <li data-tone="purple">
+          <a routerLink="/mantenimiento" [queryParams]="{ estado: 'IN_PROGRESS' }"><strong>{{ summary.maintenance.inProgress }}</strong> En curso</a>
+        </li>
+      </ul>
+    </section>
+  }
+}

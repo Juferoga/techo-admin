@@ -1,0 +1,64 @@
+<div class="page-heading">
+  <h1>Contratos</h1>
+  <a class="button" routerLink="/contratos/nuevo">Nuevo contrato</a>
+</div>
+
+@if (unitId()) {
+  <p>Ves solo los contratos de una unidad. <a routerLink="/contratos">Ver todos</a></p>
+}
+
+<form class="filters" [formGroup]="filters" (change)="search(0)">
+  <div class="field">
+    <label for="lease-status-filter">Estado</label>
+    <select id="lease-status-filter" formControlName="status">
+      <option value="">Todos</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ status | label: 'leaseStatus' }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="lease-tenant-filter">Inquilino</label>
+    <select id="lease-tenant-filter" formControlName="tenantUserId">
+      <option value="">Todos</option>
+      @for (tenant of tenants.value() ?? []; track tenant.userId) {
+        <option [value]="tenant.userId">{{ tenant.name }}</option>
+      }
+    </select>
+  </div>
+</form>
+
+@let state = leases.state();
+@switch (state.status) {
+  @case ('loading') {
+    <app-loading label="Cargando contratos" />
+  }
+  @case ('error') {
+    <app-problem-alert [problem]="state.problem" retryLabel="Reintentar" (retry)="leases.reload()" />
+  }
+  @case ('ready') {
+    @if (state.value.items.length === 0) {
+      <p class="empty">No hay contratos con estos filtros.</p>
+    } @else {
+      <table class="data">
+        <caption>Contratos de arriendo</caption>
+        <thead>
+          <tr><th scope="col">Unidad</th><th scope="col">Inquilino</th><th scope="col">Canon</th><th scope="col">Día de pago</th><th scope="col">Vigencia</th><th scope="col">Estado</th></tr>
+        </thead>
+        <tbody>
+          @for (lease of state.value.items; track lease.id) {
+            <tr>
+              <th scope="row" data-label="Unidad"><a [routerLink]="['/contratos', lease.id]">{{ lease.buildingName }}, {{ lease.unitCode }}</a></th>
+              <td data-label="Inquilino">{{ directory.nameOf(lease.tenantUserId) }}</td>
+              <td data-label="Canon">{{ lease.rentAmount | money }}</td>
+              <td data-label="Día de pago">{{ lease.paymentDay }}</td>
+              <td data-label="Vigencia">{{ lease.startDate | day }} a {{ lease.endDate | day }}</td>
+              <td data-label="Estado"><app-badge [value]="lease.status" set="leaseStatus" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <app-pager [page]="state.value.page" [size]="state.value.size" [total]="state.value.total" (pageChange)="search($event)" />
+  }
+}
